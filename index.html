@@ -1139,19 +1139,24 @@
           link.click();
         };
 
-        const resetAllSubmissions = async () => {
-          if (prompt('請輸入 RESET-2027 確認清空全場分數：') === 'RESET-2027') {
-            Object.keys(submissions).forEach(k => delete submissions[k]);
-            if (db) {
-              const snap = await db.collection('submissions').get();
-              const batch = db.batch();
-              snap.forEach(doc => batch.delete(doc.ref));
-              await batch.commit();
-            }
-            syncSubmissionData();
-            alert('全場評分紀錄已清空重置！');
-          }
-        };
+const resetAllSubmissions = async () => {
+  if (prompt('請輸入 RESET-2027 確認清空全場分數：') === 'RESET-2027') {
+    try {
+      if (db) {
+        const snap = await db.collection('submissions').get();
+        const batch = db.batch();
+        snap.forEach(doc => batch.delete(doc.ref));
+        await batch.commit();
+      }
+      Object.keys(submissions).forEach(k => delete submissions[k]);
+      syncSubmissionData();
+      alert('全場評分紀錄已清空重置！');
+    } catch (err) {
+      console.error('重置雲端失敗:', err);
+      alert('雲端刪除失敗，請檢查 Firestore 權限規則或網路連線！');
+    }
+  }
+};
 
         // ==========================================
         // 全容錯 Excel 學生名單解析匯入
