@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
@@ -926,10 +925,8 @@
 
         const currentCommentsGrouped = computed(() => activePresentation.value?.type === 'ORAL' ? oralCommentsGrouped : posterCommentsGrouped);
 
-        const submissions = reactive({
-          '1_1': { score_a: 90, score_b: 85, score_c: 0, weighted_total: 88.5, core_score: 90, tags: ['架構完整，論述層次分明，展現高度專業。'], comment: '論述清晰，數據嚴謹。', status: 'SUBMITTED' },
-          '2_1': { score_a: 86, score_b: 88, score_c: 0, weighted_total: 86.6, core_score: 86, tags: ['口齒清晰、敘事自然流暢，極具感染力。'], comment: '台風穩健，解說流暢。', status: 'SUBMITTED' }
-        });
+        // ✅ 修改 1：移除寫死的預設假分數，改為空物件
+        const submissions = reactive({});
 
         const scoreForm = reactive({ score_a: 80, score_b: 80, score_c: 80, tags: [], comment: '' });
 
@@ -1139,24 +1136,24 @@
           link.click();
         };
 
-const resetAllSubmissions = async () => {
-  if (prompt('請輸入 RESET-2027 確認清空全場分數：') === 'RESET-2027') {
-    try {
-      if (db) {
-        const snap = await db.collection('submissions').get();
-        const batch = db.batch();
-        snap.forEach(doc => batch.delete(doc.ref));
-        await batch.commit();
-      }
-      Object.keys(submissions).forEach(k => delete submissions[k]);
-      syncSubmissionData();
-      alert('全場評分紀錄已清空重置！');
-    } catch (err) {
-      console.error('重置雲端失敗:', err);
-      alert('雲端刪除失敗，請檢查 Firestore 權限規則或網路連線！');
-    }
-  }
-};
+        const resetAllSubmissions = async () => {
+          if (prompt('請輸入 RESET-2027 確認清空全場分數：') === 'RESET-2027') {
+            try {
+              if (db) {
+                const snap = await db.collection('submissions').get();
+                const batch = db.batch();
+                snap.forEach(doc => batch.delete(doc.ref));
+                await batch.commit();
+              }
+              Object.keys(submissions).forEach(k => delete submissions[k]);
+              syncSubmissionData();
+              alert('全場評分紀錄已清空重置！');
+            } catch (err) {
+              console.error('重置雲端失敗:', err);
+              alert('雲端刪除失敗，請檢查 Firestore 權限規則或網路連線！');
+            }
+          }
+        };
 
         // ==========================================
         // 全容錯 Excel 學生名單解析匯入
@@ -1305,8 +1302,11 @@ const resetAllSubmissions = async () => {
         // Firebase 雙向同步監聽
         onMounted(() => {
           if (db) {
+            // ✅ 修改 2：每次收到雲端快照時先清空舊資料再同步，確保刪除動作也會生效
             db.collection('submissions').onSnapshot((snap) => {
+              Object.keys(submissions).forEach(k => delete submissions[k]);
               snap.forEach(d => submissions[d.id] = d.data());
+              syncSubmissionData();
             });
 
             db.collection('configs').doc('system').onSnapshot((d) => {
